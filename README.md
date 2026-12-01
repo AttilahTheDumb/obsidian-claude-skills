@@ -29,26 +29,19 @@ it's built this way rather than as "read the whole history every time."
 
 - [Claude Code](https://claude.ai/code)
 - [Obsidian](https://obsidian.md)
-- [Local REST API](https://github.com/coddingtonbear/obsidian-local-rest-api) plugin for Obsidian (free, community plugin)
-- Node.js (for `npx`)
-- Python 3 (for the memory engine — stdlib only, no pip installs needed)
+- Node.js 22 or newer for the pinned MCP server
+- Python 3.9 or newer and Bash (macOS, Linux or WSL)
 
 ## Install
 
 ```bash
-git clone https://github.com/joesephm/obsidian-claude-skills
+git clone https://github.com/AttilahTheDumb/obsidian-claude-skills
 cd obsidian-claude-skills
 chmod +x install.sh
 ./install.sh
 ```
 
-The script will:
-1. Detect your Obsidian vault (or ask for the path)
-2. Ask for your Local REST API key and port
-3. Create the vault folder structure, including `Memory/`
-4. Install the memory engine to `System/Scripts/memory.py` and initialise the store
-5. Install the skills to `~/.claude/commands/`
-6. Register the `obsidian-mcp` server
+Enter the absolute path to the intended vault. You may also pass it as the sole argument to install.sh. The installer creates missing commands and templates, initializes the memory store, and registers a pinned local filesystem MCP server scoped to that vault. Existing commands, memory files and MCP registrations are preserved. The new registration requires no API key. Run the command printed by the installer if Claude Code is installed later.
 
 Then restart Claude Code and run `/daily-note` to try it.
 
@@ -84,11 +77,9 @@ YourVault/
 └── CLAUDE.md                  ← pinned block (permanent) + generated memory view
 ```
 
-## Getting the Local REST API key
+## Upgrade and recovery
 
-1. Obsidian → Settings → Community plugins → search "Local REST API" → Install → Enable
-2. In plugin settings, click **Generate** to create an API key
-3. Note the port (default: 27124 for HTTPS)
+Back up the vault and your Claude command directory before upgrading. Rerun the installer after interruption. Compare any preserved files with the new templates in this checkout and merge your local changes. Run the documented migration on a copy first. Existing REST-based MCP registrations remain valid for their original clients. To switch, record the old registration privately, remove it from its original scope, then rerun setup. Restore your backup to roll back.
 
 ## Development
 
@@ -110,3 +101,5 @@ Full writeup: [Claude Code + Obsidian](https://www.reddit.com/r/ClaudeAI/comment
 ## Related
 
 - [CPR Skills](https://github.com/EliaAlberti/cpr-compress-preserve-resume) — the original `/compress`, `/preserve`, `/resume` skills this builds on
+
+For a newly created directory, open it as a vault in Obsidian before connecting the MCP client. The server checks for the Obsidian settings directory. Use `npx -y obsidian-mcp@2.0.1 doctor --vault "notes=/absolute/path/to/vault"` to diagnose a connection locally.

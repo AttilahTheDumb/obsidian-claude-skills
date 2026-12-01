@@ -2,3 +2,10 @@
 __pycache__/
 *.pyc
 .pytest_cache/
+
+.env
+.env.*
+.claude.json
+.mcp.json
+/Memory/
+/.obsidian/
