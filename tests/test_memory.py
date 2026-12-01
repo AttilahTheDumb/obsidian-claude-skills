@@ -136,7 +136,7 @@ class VaultCliBase(unittest.TestCase):
         self.tmpdir = tempfile.mkdtemp(prefix="memtest-")
         self.vault = Path(self.tmpdir) / "Vault"
         self.vault.mkdir()
-        self.run_cli("init")
+        self.run_cli("init", now="2026-08-15T00:00:00Z")
 
     def tearDown(self):
         shutil.rmtree(self.tmpdir, ignore_errors=True)
@@ -541,6 +541,16 @@ class Health(VaultCliBase):
 
 
 class ReindexPreservesMetadata(VaultCliBase):
+    def test_reindex_preserves_index_on_corrupt_record(self):
+        index = self.vault / "Memory/index.json"
+        before = index.read_bytes()
+        broken = self.vault / "Memory/Facts/broken.md"
+        broken.write_text("synthetic malformed record")
+        status, _, _ = self.run_cli_expect_failure("reindex")
+        self.assertNotEqual(status, 0)
+        self.assertEqual(index.read_bytes(), before)
+        self.assertTrue(broken.exists())
+
     def test_reindex_keeps_created_at_and_last_decay_at(self):
         self.new_fact("Uses pnpm", "package-manager")
         self.run_cli("decay", now="2026-09-01T00:00:00Z")

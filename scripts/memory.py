@@ -203,6 +203,8 @@ class Record:
     def from_file(path: Path) -> "Record":
         text = path.read_text(encoding="utf-8")
         data, body = parse_frontmatter(text)
+        if not data or not data.get("content"):
+            raise ValueError(f"Memory record lacks required content: {path.name}")
         return Record(
             id=data.get("id", path.stem),
             content=data.get("content", ""),
@@ -315,13 +317,13 @@ class Vault:
         self.conflicts_resolved_dir = root / CONFLICTS_RESOLVED_DIR
         self.index_path = root / INDEX_PATH
 
-    def init(self) -> None:
+    def init(self, now=None) -> None:
         for d in (self.facts_dir, self.archive_dir, self.conflicts_dir, self.conflicts_resolved_dir):
             d.mkdir(parents=True, exist_ok=True)
         if not self.index_path.exists():
             self.write_index({
                 "version": 1,
-                "created_at": to_iso(now_utc()),
+                "created_at": to_iso(now or now_utc()),
                 "updated_at": to_iso(now_utc()),
                 "memories": {},
             })
@@ -350,6 +352,8 @@ class Vault:
         return [r for r in self.all_records(include_archived=False) if r.status == STATUS_ACTIVE]
 
     def find(self, memory_id: str) -> Optional[Record]:
+        if Path(memory_id).name != memory_id or not memory_id:
+            raise ValueError("Expected a memory record ID")
         for d in (self.facts_dir, self.archive_dir):
             p = d / f"{memory_id}.md"
             if p.exists():
@@ -369,6 +373,8 @@ class Vault:
         index["memories"] = {}
         count = 0
         for record in self.all_records(include_archived=True):
+            if record.id in index["memories"]:
+                raise ValueError(f"Duplicate memory ID in {record.path.name}")
             index["memories"][record.id] = record.to_index_entry()
             count += 1
         self.write_index(index)
@@ -388,7 +394,7 @@ def new_id(now: datetime) -> str:
 
 def cmd_init(args):
     vault = Vault(Path(args.vault))
-    vault.init()
+    vault.init(from_iso(args.now))
     print(f"Initialized memory store at {vault.root / 'Memory'}")
 
 
@@ -639,6 +645,8 @@ def cmd_list_conflicts(args):
 def cmd_resolve_conflict(args):
     vault = Vault(Path(args.vault))
     now = from_iso(args.now) if args.now else now_utc()
+    if Path(args.conflict_id).name != args.conflict_id:
+        raise ValueError("Expected a conflict record ID")
     path = vault.conflicts_dir / f"{args.conflict_id}.md"
     if not path.exists():
         print(f"error: no conflict {args.conflict_id}", file=sys.stderr)
